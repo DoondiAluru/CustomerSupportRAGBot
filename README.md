@@ -401,14 +401,3 @@ llama-3.1-8b-instant
 which is the official replacement recommended by Groq.
 
 ---
-
-# Evaluation Checklist
-
-- ✔ Correct Retrieval-Augmented Generation pipeline
-- ✔ Proper document chunking and embedding generation
-- ✔ SQLite-based user personalization
-- ✔ Hallucination-safe prompt design
-- ✔ Modular and readable code structure
-- ✔ Comprehensive error handling
-- ✔ Clear setup and execution instructions
-- ✔ Easy local execution
