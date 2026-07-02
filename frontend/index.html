@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Context-Aware Customer Support RAG Bot</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="chat-container">
+
+        <!-- Header -->
+
+        <div class="header">
+
+            <h1>🤖 Context-Aware Customer Support RAG Bot</h1>
+
+            <p>
+                Powered by FastAPI • LangChain • Groq • Chroma • SQLite
+            </p>
+
+        </div>
+
+        <!-- User Login -->
+
+        <div class="user-section">
+
+            <input
+                type="number"
+                id="userId"
+                placeholder="Enter User ID (101, 102 or 103)"
+            >
+
+            <button id="startBtn">
+
+                Start Chat
+
+            </button>
+
+        </div>
+
+        <!-- User Details -->
+
+        <div id="userInfo" class="user-info"></div>
+
+        <!-- Chat Window -->
+
+        <div id="chatBox" class="chat-box">
+
+            <div class="bot-message">
+
+                👋 <strong>Welcome!</strong>
+
+                <br><br>
+
+                I'm your AI-powered Customer Support Assistant.
+
+                <br><br>
+
+                Please enter your <strong>User ID</strong> and click
+                <strong>Start Chat</strong> to begin.
+
+            </div>
+
+        </div>
+
+        <!-- Input -->
+
+        <div class="input-area">
+
+            <input
+                type="text"
+                id="message"
+                placeholder="Ask about refunds, delivery, membership, cancellation..."
+            >
+
+            <button id="sendBtn">
+
+                ➤
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Footer -->
+
+<footer>
+
+    <p>
+
+        Context-Aware Customer Support RAG Bot |
+        FastAPI • LangChain • Groq • SQLite • Chroma
+
+    </p>
+
+</footer>
+
+<script src="script.js"></script>
+
+</body>
+
+</html>
