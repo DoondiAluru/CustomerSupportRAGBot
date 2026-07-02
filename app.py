@@ -2,6 +2,7 @@ import os
 import sqlite3
 import logging
 
+import uvicorn
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -29,27 +30,9 @@ load_dotenv()
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
 if not GROQ_API_KEY:
-    raise Exception(
-        "Please set GROQ_API_KEY in your .env file."
+    logging.warning(
+        "GROQ_API_KEY is not set. Chat functionality will be unavailable."
     )
-
-# =====================================================
-# Validate Required Resources
-# =====================================================
-
-required_resources = [
-    "users.db",
-    "company_faq.txt",
-    "chroma_db"
-]
-
-for resource in required_resources:
-
-    if not os.path.exists(resource):
-
-        raise FileNotFoundError(
-            f"Required resource '{resource}' not found."
-        )
 
 # =====================================================
 # FastAPI Application
@@ -80,38 +63,61 @@ app.add_middleware(
 )
 
 # =====================================================
-# Load Embedding Model
+# Resource Initialization (graceful degradation)
 # =====================================================
 
-logging.info("Loading HuggingFace Embedding Model...")
+resources_ready = False
+embeddings = None
+vectorstore = None
+llm = None
 
-embeddings = HuggingFaceEmbeddings(
-    model_name="sentence-transformers/all-MiniLM-L6-v2"
-)
+try:
 
-# =====================================================
-# Load Chroma Vector Database
-# =====================================================
+    missing = [r for r in ("users.db", "company_faq.txt", "chroma_db") if not os.path.exists(r)]
 
-logging.info("Loading Chroma Vector Database...")
+    if missing:
+        logging.warning(
+            f"Missing required resource(s): {', '.join(missing)}. "
+            "Running in degraded mode — chat will be unavailable until all "
+            "resources are present on the volume."
+        )
+    else:
 
-vectorstore = Chroma(
-    persist_directory="chroma_db",
-    embedding_function=embeddings
-)
+        logging.info("Loading HuggingFace Embedding Model...")
 
-# =====================================================
-# Load Groq LLM
-# =====================================================
+        embeddings = HuggingFaceEmbeddings(
+            model_name="sentence-transformers/all-MiniLM-L6-v2"
+        )
 
-logging.info("Loading Groq LLM...")
+        # =====================================================
+        # Load Chroma Vector Database
+        # =====================================================
 
-llm = ChatGroq(
-    groq_api_key=GROQ_API_KEY,
-    model_name="llama-3.1-8b-instant"
-)
+        logging.info("Loading Chroma Vector Database...")
 
-logging.info("Application started successfully.")
+        vectorstore = Chroma(
+            persist_directory="chroma_db",
+            embedding_function=embeddings
+        )
+
+        # =====================================================
+        # Load Groq LLM
+        # =====================================================
+
+        logging.info("Loading Groq LLM...")
+
+        llm = ChatGroq(
+            groq_api_key=GROQ_API_KEY,
+            model_name="llama-3.1-8b-instant"
+        )
+
+        resources_ready = True
+
+        logging.info("All resources loaded. Application started successfully.")
+
+except Exception as e:
+
+    logging.exception(f"Failed to initialise resources: {e}. Running in degraded mode.")
 
 # =====================================================
 # Request Model
@@ -167,10 +173,11 @@ def home():
 def health():
 
     return {
-        "status": "Healthy",
-        "database": "Connected",
-        "vector_store": "Loaded",
-        "model": "llama-3.1-8b-instant"
+        "status": "Healthy" if resources_ready else "Degraded",
+        "resources_ready": resources_ready,
+        "database": "Connected" if resources_ready else "Unavailable",
+        "vector_store": "Loaded" if resources_ready else "Unavailable",
+        "model": "llama-3.1-8b-instant" if resources_ready else "Unavailable"
     }
 
 # =====================================================
@@ -179,6 +186,18 @@ def health():
 
 @app.post("/chat", tags=["Chat"])
 def chat(request: ChatRequest):
+
+    if not resources_ready:
+
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "The chat service is currently unavailable because one or more "
+                "required resources (users.db, company_faq.txt, chroma_db) are "
+                "missing. Please upload the required files to the volume and "
+                "restart the service."
+            )
+        )
 
     logging.info(
         f"User ID: {request.user_id} | Query: {request.user_query}"
@@ -283,3 +302,11 @@ Answer:
             status_code=500,
             detail=f"An error occurred while generating the response: {str(e)}"
         )
+
+# =====================================================
+# Entry Point
+# =====================================================
+
+if __name__ == "__main__":
+
+    uvicorn.run("app:app", host="0.0.0.0", port=8000)
